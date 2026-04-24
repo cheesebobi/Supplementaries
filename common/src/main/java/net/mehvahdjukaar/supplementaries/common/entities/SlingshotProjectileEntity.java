@@ -5,6 +5,7 @@ import net.mehvahdjukaar.moonlight.api.entity.IExtraClientSpawnData;
 import net.mehvahdjukaar.moonlight.api.entity.ImprovedProjectileEntity;
 import net.mehvahdjukaar.moonlight.api.platform.PlatHelper;
 import net.mehvahdjukaar.moonlight.api.util.FakePlayerManager;
+import net.minecraft.client.Options.*;
 import net.mehvahdjukaar.moonlight.api.util.Utils;
 import net.mehvahdjukaar.moonlight.api.util.math.MthUtils;
 import net.mehvahdjukaar.supplementaries.common.events.overrides.InteractEventOverrideHandler;
@@ -41,8 +42,10 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Supplier;
@@ -141,8 +144,10 @@ public class SlingshotProjectileEntity extends ImprovedProjectileEntity implemen
         //can only place when first hits
         if (this.touchedGround) return;
         Entity owner = this.getOwner();
+
         boolean success = false;
-        if (owner instanceof Player player && player.mayBuild()) {
+        if (owner instanceof Player player && player.mayBuild() &&
+                (isSandOrGravel(this.getItem().getItem()) || owner.mayInteract(owner.level, hit.getBlockPos()))) {
 
             if (CompatHandler.FLAN) {
                 if (level.isClientSide || !FlanCompat.canPlace(player, hit.getBlockPos())) {
@@ -168,16 +173,26 @@ public class SlingshotProjectileEntity extends ImprovedProjectileEntity implemen
                 } else {
                     //null player so sound always plays
                     //hackery because for some god-damn reason after 1.17 just using player here does not play the sound 50% of the times
-                    Player fakePlayer = FakePlayerManager.getDefault(this, player);
-
-                    success = ItemsUtil.place(item,
-                            new BlockPlaceContext(this.level, fakePlayer, InteractionHand.MAIN_HAND, this.getItem(), hit)).consumesAction();
+                    if (!level.isClientSide) {
+                        Player fakePlayer = FakePlayerManager.getDefault(this, player);
+                        success = ItemsUtil.place(item,
+                                        new BlockPlaceContext(this.level, fakePlayer, InteractionHand.MAIN_HAND, this.getItem(), hit))
+                                .consumesAction();
+                    }
                 }
             }
             if (success) {
                 this.remove(RemovalReason.DISCARDED);
             }
         }
+    }
+
+    private boolean isSandOrGravel(Item item) {
+        if (item instanceof BlockItem blockItem) {
+            Block block = blockItem.getBlock();
+            return block.defaultBlockState().is(Blocks.SAND) || block.defaultBlockState().is(Blocks.GRAVEL);
+        }
+        return false;
     }
 
     @Override

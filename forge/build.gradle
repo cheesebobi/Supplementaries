@@ -126,7 +126,7 @@ dependencies {
 
     implementation 'org.jetbrains:annotations:22.0.0'
 
-    modImplementation("net.mehvahdjukaar:moonlight-forge:${rootProject.moonlight_version}")
+    modImplementation files("C:/Users/Kuba Woloszyn/Desktop/Fabric Modding/git2/Supplementaries/mods/moonlight-1.19.4-2.4.15-forge.jar")
 
     modCompileOnly("curse.maven:farmers-delight-398521:3999157")
 
